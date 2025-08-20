@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUTO Management System</title>
+    
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+    <style>
+        #map {
+            height: 500px;
+            width: 100%;
+        }
+        #loader {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            z-index: 1;
+            width: 150px;
+            height: 150px;
+            margin: -75px 0 0 -75px;
+            border: 16px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 16px solid #3498db;
+            animation: spin 2s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .container {
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body onload="initMap()">
+    <div id="loader"></div>
+    
+    <div id="myDiv" style="display:none;">
+        <div class="container">
+            <h1 class="text-center">Bus Route</h1>
+            
+            <div class="col-md-4">
+                <label for="source">Source:</label>
+                <input type="text" id="source" class="form-control" placeholder="Enter source location">
+            </div>
+            
+            <div class="col-md-4">
+                <label for="destination">Destination:</label>
+                <input type="text" id="destination" class="form-control" placeholder="Enter destination location">
+            </div>
+            
+            <div class="col-md-4">
+                <button class="btn btn-primary" onclick="showRoute()">Show Route</button>
+            </div>
+            
+            <div class="col-md-12" id="map"></div>
+        </div>
+    </div>
+
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDc_vGGsLDniW0SKPYPxCZjrbwGubjjo7s&libraries=places"></script>
+    <script>
+        let map, directionsService, directionsRenderer, marker;
+
+        function initMap() {
+            map = new google.maps.Map(document.getElementById("map"), {
+                center: { lat: 20.5937, lng: 78.9629 }, // India
+                zoom: 5
+            });
+            directionsService = new google.maps.DirectionsService();
+            directionsRenderer = new google.maps.DirectionsRenderer();
+            directionsRenderer.setMap(map);
+
+            marker = new google.maps.Marker({
+                position: { lat: 20.5937, lng: 78.9629 }, // Initial position
+                map: map,
+                icon: {
+                    path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+                    scale: 7,
+                    strokeColor: "red",
+                    fillColor: "red",
+                    fillOpacity: 1
+                },
+            });
+
+            const sourceAutocomplete = new google.maps.places.Autocomplete(document.getElementById("source"));
+            const destinationAutocomplete = new google.maps.places.Autocomplete(document.getElementById("destination"));
+            
+            sourceAutocomplete.addListener("place_changed", function() {
+                const place = sourceAutocomplete.getPlace();
+                if (place.geometry) {
+                    marker.setPosition(place.geometry.location);
+                }
+            });
+
+            destinationAutocomplete.addListener("place_changed", function() {
+                const place = destinationAutocomplete.getPlace();
+                if (place.geometry) {
+                    marker.setPosition(place.geometry.location);
+                }
+            });
+
+            // Show the page after the map is loaded
+            document.getElementById("loader").style.display = "none";
+            document.getElementById("myDiv").style.display = "block";
+        }
+
+        function showRoute() {
+            const source = document.getElementById("source").value;
+            const destination = document.getElementById("destination").value;
+
+            if (!source || !destination) {
+                alert("Please enter both source and destination.");
+                return;
+            }
+
+            const request = {
+                origin: source,
+                destination: destination,
+                travelMode: google.maps.TravelMode.DRIVING
+            };
+
+            directionsService.route(request, function(result, status) {
+                if (status === google.maps.DirectionsStatus.OK) {
+                    directionsRenderer.setDirections(result);
+                } else {
+                    alert("Route not found. Please check your input.");
+                }
+            });
+        }
+    </script>
+</body>
+</html>
